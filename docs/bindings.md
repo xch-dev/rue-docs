@@ -79,7 +79,7 @@ fn main(num: Int) -> Int {
 This should be used sparingly, since it can come with either a performance hit, an increase in compiled output size, or both.
 
 :::tip
-When compiling normally (not in debug mode), the compiler will automatically inline `let` bindings if they are only referenced a single time.
+When compiling normally (not in debug mode), the compiler will automatically inline `let` bindings if they are only referenced a single time, unless that could skip a check that can fail.
 :::
 
 ## Unused Bindings
@@ -155,7 +155,7 @@ fn main() -> Int {
 }
 ```
 
-A spread in a list pattern must be the last item, since the length of the rest of the list isn't known.
+A spread must be the last item of a list pattern or struct pattern. A list pattern without a spread ignores any items after the ones it names, so `let [a, b] = [1, 2, 3];` compiles.
 
 The same patterns also bind the item of a [`for` expression](/docs/loops.md#patterns) (as in `for (a, b) in pairs`), and the value of a [`match` arm](/docs/match.md#bindings) after its type.
 

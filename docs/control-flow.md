@@ -46,15 +46,17 @@ To choose between several branches by the type of a value, a [`match`](/docs/mat
 
 If you don't need to narrow the type, you can use an `inline if` expression to evaluate both branches up front, and return the result of the branch that matches the condition. This can be an important optimization to reduce the size and cost of the compiled program, since it avoids wrapping each branch in its own program.
 
-The example above is a great example of when you should use an `inline if` expression, since each branch is just a constant value:
+This is most useful when the branches are short calculations that can't fail:
 
 ```rue
-fn size(number: Int) -> String {
-    inline if number > 100 { "large" } else { "small" }
+fn discounted(price: Int, discount: Int) -> Int {
+    inline if price > discount { price - discount } else { price }
 }
 ```
 
-However, since both branches are always evaluated, this can lead to logic errors or higher runtime costs if you're not careful. In particular, if either branch can raise an error, it will raise even when the condition doesn't select it. The `inline_if_may_raise` [lint](/docs/lints.md) warns about this.
+Release builds already do this for you if the branches are just constant values or parameters, like in the examples above.
+
+However, since both branches are always evaluated, this can lead to logic errors or higher runtime costs if you're not careful. In particular, if either branch can raise an error, it will raise even when the condition doesn't select it. The `inline_if_may_raise` [lint](/docs/lints.md) warns about this, but it only looks for explicit checks such as `raise` and `assert`, rather than operations that can fail, such as a division.
 
 For the same reason, an `inline if` doesn't narrow types, either in its branches or after it when it's used as a [statement](#if-statement).
 
@@ -166,10 +168,10 @@ fn main(list: List<Int>) -> Int {
 }
 ```
 
-This will cause the program to fail with the message "List is empty". The message is optional, so you can also write `raise;` on its own.
+This will cause the program to fail with the message "List is empty". The message can be any value, and it's optional, so you can also write `raise;` on its own. In debug mode, the error includes the location as well, as in `("raise called at main.rue:3:9" "List is empty")`.
 
 :::info
-Error messages are omitted when compiling normally, to reduce the size of the compiled program. They are only included when compiling in debug mode, such as with `rue build --debug` or `rue test`.
+Error messages are omitted when compiling normally, to reduce the size of the compiled program. They are only included when compiling in debug mode, such as with `rue build --debug` or `rue test`, and never for a function that's [used as a value](/docs/functions.md#functions-as-values).
 :::
 
 ## Assert

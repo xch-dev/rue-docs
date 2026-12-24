@@ -18,6 +18,8 @@ Or specific files, directories, or glob patterns:
 rue fmt puzzles/main.rue 'tests/**/*.rue'
 ```
 
+Imports and re-exports are moved to the top of the file and sorted, including the names inside of braces.
+
 Files with syntax errors are skipped, since they can't be formatted reliably.
 
 ## Checking Formatting
@@ -28,7 +30,7 @@ To check that files are formatted without changing them (for example, in CI), us
 rue fmt --check
 ```
 
-This lists every file that needs to be formatted, and fails if there are any.
+This lists every file that needs to be formatted, and fails if there are any. A file with syntax errors is skipped here too, so it doesn't make the check fail.
 
 ## Options
 

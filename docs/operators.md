@@ -65,9 +65,9 @@ The `>>>` operator is a logical shift. Since it treats the value as unsigned, sh
 
 Both sides of each of these operators must be `Bool` values.
 
-The `&&` and `||` operators short-circuit, so the right side is only evaluated if it's needed to determine the result. This makes them safe to use when the right side depends on the left side, such as `value is Int && value > 5`. However, short-circuiting requires extra branching in the generated code.
+The `&&` and `||` operators short-circuit, so the right side is only evaluated if it's needed to determine the result. This makes them safe to use when the right side depends on the left side, such as `value is Int && value > 5`. However, short-circuiting can require extra branching in the generated code, although release builds leave it out where evaluating both sides is safe and cheaper.
 
-The `&` and `|` operators on `Bool` values are compiled to the CLVM `all` and `any` operators, which always evaluate both sides. They are cheaper when both sides are simple and can't raise an error. If the right side can raise, the `bool_operator_may_raise` [lint](/docs/lints.md) warns, since it raises even when the left side already decides the result. Use `&&` or `||` there instead:
+The `&` and `|` operators on `Bool` values are compiled to the CLVM `all` and `any` operators, which always evaluate both sides. They are cheaper when both sides are simple and can't raise an error. If the right side can raise, the `bool_operator_may_raise` [lint](/docs/lints.md) warns, since it raises even when the left side already decides the result. It only looks for explicit checks such as `raise` and `assert`, rather than operations that can fail, such as a division. Use `&&` or `||` there instead:
 
 ```rue
 fn is_positive(value: Int) -> Bool {
@@ -104,7 +104,7 @@ The comparison operators can also be used with `Bytes` values, which compares th
 | `==` | `1 == 2` | If the left side is equal to the right side.     |
 | `!=` | `1 != 2` | If the left side is not equal to the right side. |
 
-Both sides must be atoms of the same kind, such as `Int`, `Bytes`, `Bool`, `PublicKey`, or `Signature`. Atoms are compared by their bytes, so an `Int` and a `Bytes` value need to be cast to the same type before they can be compared. Values of an [enum](/docs/type-system/enums.md) whose variants have no fields are atoms too, so they can be compared with each other.
+Both sides must be `Int`, `Bytes` (including `Bytes32` and `String`), `Bool`, `PublicKey`, or `Signature` values of the same kind. Other atom types, such as `Atom` or `K1PublicKey`, need to be cast to `Bytes` first. Atoms are compared by their bytes, so an `Int` and a `Bytes` value need to be cast to the same type before they can be compared. Values of an [enum](/docs/type-system/enums.md) whose variants have no fields are atoms too, so they can be compared with each other.
 
 To compare structs, pairs, or lists, use the [`deep_equal`](/docs/standard-library.md#utilities) function from the standard library, or compare their tree hashes.
 

@@ -29,7 +29,7 @@ This is the same as a chain of `if` expressions with [type guards](/docs/type-sy
 The pattern of an arm is a type, the same as the type on the right side of `is`. It can be:
 
 - A struct, or a variant of an enum, such as `Shape::Circle` or `CreateCoin`.
-- A literal, such as `0`, `"yes"`, `true` or `nil`.
+- A literal, such as `0`, `"yes"`, `true` or `nil`, but not a negative integer. Use an [arm condition](#arm-conditions) for those, such as `_ if value == -1`.
 - An atom type, such as `Bytes32`, `PublicKey` or `Int`.
 - A pair or list type, such as `(Int, Int)` or `(Bytes32, List<Int>)`.
 - A union of any of these, such as `Shape::Circle | Shape::Rect`, or an alias for one.
@@ -249,7 +249,7 @@ fn fee(speed: Int) -> Int {
 }
 ```
 
-Since every arm is evaluated, the arms don't narrow the value, although the match still has to be exhaustive. If an arm can raise, it raises even when it isn't the one that matches, which the `inline_match_may_raise` [lint](/docs/lints.md) warns about.
+Since every arm is evaluated, the arms don't narrow the value, although the match still has to be exhaustive. If an arm can raise, it raises even when it isn't the one that matches. The `inline_match_may_raise` [lint](/docs/lints.md) warns about explicit checks such as `raise` and `assert`, but not about other operations that can fail, such as a division.
 
 ## Lints
 

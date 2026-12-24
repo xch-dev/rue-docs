@@ -71,6 +71,8 @@ The narrowed type applies anywhere the result of the guard is known:
 4. After an `assert` statement.
 5. On the right side of `&&` and `||`, such as `value is Int && value > 5`.
 
+Only a guard that's written directly in the condition narrows the value. A guard whose result is stored in a binding or returned from a function doesn't, and neither does a comparison such as `value != nil`.
+
 Guards can be combined with `!`, `&&`, `||`, `&`, and `|`, and the compiler will narrow each value based on what's known in each branch:
 
 ```rue
@@ -135,7 +137,7 @@ This is also how a [`match`](/docs/match.md#pairs) over every combination of a p
 
 ### Semantics
 
-Narrowing only changes what's known about a value's structure, not its semantics. For example, if `x` is an `Int`, `assert x is Bytes32;` checks that it's 32 bytes long, but `x` is still an `Int` afterward, so `x + x` is an addition rather than a concatenation. The same goes for `(x as Bytes) is Bytes32`, which checks the cast value but narrows `x` itself. Likewise, a pair that's checked against a struct takes on the struct's fields, but not the struct itself.
+Narrowing only changes what's known about a value's structure, not its semantics. For example, if `x` is an `Int`, `assert x is Bytes32;` checks that it's 32 bytes long, but `x` is still an `Int` afterward, so `x + x` is an addition rather than a concatenation. The same goes for `(x as Bytes) is Bytes32`, which checks the cast value but narrows `x` itself. Likewise, a pair that's checked against a struct takes on the types of the struct's fields, but not the struct itself, so its values are still read with `.first` and `.rest`.
 
 To treat the value as the type you checked for, [cast](/docs/type-system/casting.md#casting-after-a-guard) it after the guard, such as `x as Bytes32`. The cast is allowed, since the guard has already checked the structure.
 
@@ -173,7 +175,7 @@ A [generic type](/docs/type-system/generics.md) parameter such as `T` could be a
 
 ### Large Types
 
-The compiler limits how deeply nested a type can be checked, and how large the check can be, to avoid generating an excessive amount of code. A very long list type such as `[Int, Int, ..., Int]` can't be checked all at once, and neither can a type whose check would be more than 10,000 nodes, such as one that nests a pair of itself many levels deep. Checks for typical types are under a hundred nodes.
+The compiler limits how deeply nested a type can be checked, and how large the check can be, to avoid generating an excessive amount of code. A long list type such as `[Int, Int, ..., Int]` can't be checked all at once (the limit is 24 items when checking an `Any` value against a list of `Int`), and neither can a type whose check would be more than 10,000 nodes, such as one that nests a pair of itself many levels deep. Checks for typical types are under a hundred nodes.
 
 Separately, comparing two very large or deeply recursive types can be too much work for the type checker, in which case it stops with an error such as "Comparing `A` to `B` is too complex", rather than taking too long to compile.
 

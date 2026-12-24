@@ -111,7 +111,7 @@ fn created_total(conditions: List<Condition>) -> Int {
 
 ### Stopping Early
 
-Since the accumulator is the result for the rest of the list, the rest of the list is only gone through if the body uses it. This lets a search stop at the first match, by putting the accumulator on the right of `||`:
+Since the accumulator is the result for the rest of the list, the rest of the list doesn't have to be gone through if the body doesn't use it. This lets a search stop at the first match, by putting the accumulator on the right of `||`:
 
 ```rue
 fn has_puzzle_hash(puzzle_hashes: List<Bytes32>, target: Bytes32) -> Bool {
@@ -120,6 +120,8 @@ fn has_puzzle_hash(puzzle_hashes: List<Bytes32>, target: Bytes32) -> Bool {
 ```
 
 Written the other way around, `found || puzzle_hash == target` goes through the whole list before comparing any of the items.
+
+Only release builds stop early, and only if the body uses the accumulator in a single place and nothing in the loop can fail, such as an `assert` or a division. Otherwise, the whole list is gone through first, so that no check is skipped. So you can't use this to avoid an error later in the list.
 
 ## Loops
 

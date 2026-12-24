@@ -53,7 +53,7 @@ However, named fields can't be accessed on a union of different structs, even if
 
 A union with `nil` is the idiomatic way to represent a value that may not be present, like `Option` or `null` in other languages.
 
-However, `nil` is the same value as `0`, `false`, and `""` at runtime, so a union like `Int | nil` can't be narrowed. Use a type that never has that value instead, such as `Bytes32`, a pair, or a struct. See [Overlapping Values](/docs/type-system/guards.md#overlapping-values).
+However, `nil` is the same value as `0`, `false`, and `""` at runtime, so a union like `Int | nil` can't tell a missing value apart from `0`. Checking for `nil` also takes `0`, and checking for `Int` is always true. Use a type that never has that value instead, such as `Bytes32`, a pair, or a struct. See [Overlapping Values](/docs/type-system/guards.md#overlapping-values).
 
 ## Overlapping Members
 
