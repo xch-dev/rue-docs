@@ -54,7 +54,7 @@ fn discounted(price: Int, discount: Int) -> Int {
 }
 ```
 
-Release builds already do this for you if the branches are just constant values or parameters, like in the examples above.
+Release builds already do this for you if both branches are just constant values, like in the examples above.
 
 However, since both branches are always evaluated, this can lead to logic errors or higher runtime costs if you're not careful. In particular, if either branch can raise an error, it will raise even when the condition doesn't select it. The `inline_if_may_raise` [lint](/docs/lints.md) warns about this, but it only looks for explicit checks such as `raise` and `assert`, rather than operations that can fail, such as a division.
 

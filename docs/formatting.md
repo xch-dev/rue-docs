@@ -18,7 +18,7 @@ Or specific files, directories, or glob patterns:
 rue fmt puzzles/main.rue 'tests/**/*.rue'
 ```
 
-Imports and re-exports are moved to the top of the file and sorted, including the names inside of braces.
+Imports and re-exports are moved to the top of the file, and sorted, including the names inside of braces. A blank line between imports starts a new group, and each group is sorted separately.
 
 Files with syntax errors are skipped, since they can't be formatted reliably.
 
