@@ -49,9 +49,17 @@ jobs:
         with:
           path: ./build
 
+  # The examples are checked with the released CLI, and with one built from the commit in
+  # `.rue-unreleased`, which the docs also describe
   rue-examples:
+    name: rue-examples (${{ matrix.rue }})
     timeout-minutes: 20
     runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        rue: [released, unreleased]
 
     steps:
       - name: Checkout
@@ -59,7 +67,9 @@ jobs:
 
       - name: Read the Rue version
         id: rue
-        run: echo "version=$(cat .rue-version)" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=$(cat .rue-version)" >> "$GITHUB_OUTPUT"
+          echo "commit=$(cat .rue-unreleased)" >> "$GITHUB_OUTPUT"
 
       # Building rue-cli from source takes a few minutes, so the binary is cached per version
       - name: Cache the Rue CLI
@@ -67,14 +77,18 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/.cargo/bin/rue
-          key: rue-cli-${{ runner.os }}-${{ steps.rue.outputs.version }}
+          key: rue-cli-${{ runner.os }}-${{ matrix.rue == 'released' && steps.rue.outputs.version || steps.rue.outputs.commit }}
 
-      - name: Install the Rue CLI
-        if: steps.cache.outputs.cache-hit != 'true'
+      - name: Install the released Rue CLI
+        if: matrix.rue == 'released' && steps.cache.outputs.cache-hit != 'true'
         run: cargo install rue-cli --version "${{ steps.rue.outputs.version }}" --locked
 
+      - name: Install the unreleased Rue CLI
+        if: matrix.rue == 'unreleased' && steps.cache.outputs.cache-hit != 'true'
+        run: cargo install rue-cli --git https://github.com/xch-dev/rue --rev "${{ steps.rue.outputs.commit }}" --locked
+
       - name: Check Rue examples
-        run: python3 scripts/check-rue-examples.py
+        run: python3 scripts/check-rue-examples.py ${{ matrix.rue == 'unreleased' && '--unreleased' || '' }}
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
