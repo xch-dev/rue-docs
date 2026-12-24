@@ -92,7 +92,9 @@ fn main() -> Int {
 }
 ```
 
-However, it can't depend on any values that are only known at runtime, such as function parameters or `let` bindings declared outside of it. If the expression raises an error while it's being evaluated, or it uses more than the CLVM cost limit of 11,000,000,000, it's reported as a compile error.
+This is also how you can include the puzzle hash of another function in a program. `const { tree_hash(puzzle) }` is the same hash that `rue build --hash --export puzzle` outputs (see [Functions as Values](/docs/functions.md#functions-as-values)).
+
+However, a const block can't depend on any values that are only known at runtime, such as function parameters or `let` bindings declared outside of it. If the expression raises an error while it's being evaluated, or it uses more than the CLVM cost limit of 11,000,000,000, it's reported as a compile error.
 
 :::tip
 Keep in mind that a large constant value (such as a hash) can cost more to include in a program than it costs to compute at runtime, since every byte of a puzzle adds to its cost. Const expressions are most useful for values that are expensive to compute, but small to store.

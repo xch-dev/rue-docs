@@ -47,7 +47,9 @@ Test failed due to raise: "assertion failed at main.rue:15:5"
     assert factorial(3) == 7;
 ```
 
-Since tests are compiled in debug mode, failed assertions and `raise` statements include the location they occurred at, along with the message of an [assert](/docs/control-flow.md#assert) that has one, and [debug statements](/docs/debugging.md) print their values as the test runs.
+Since tests are compiled in debug mode, failed assertions and `raise` statements include the location they occurred at, along with the message of an [assert](/docs/control-flow.md#assert) that has one, and [debug statements](/docs/debugging.md) print their values as the test runs. The exception is a named function that's [used as a value](/docs/functions.md#functions-as-values), which is compiled for release even in a test. If an assertion fails inside of one, the test reports `Test failed due to raise: ()`, and the stack trace ends at the call.
+
+Tests run on the version of CLVM that the project targets, which includes mainnet's limits on long operands by default (**Unreleased**, they're off by default in Rue 0.13.1). See [Targeting Mainnet](/docs/projects.md#targeting-mainnet).
 
 If the project's `Rue.toml` sets a `version`, `rue test` fails unless it matches the version of the CLI, the same as `rue build`.
 

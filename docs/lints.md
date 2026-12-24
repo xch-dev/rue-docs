@@ -139,7 +139,13 @@ fn main(_curried_value: Bytes32, amount: Int) -> Int {
 
 ## List of Lints
 
-Most lints have the same default level for every program. The exception is `needless_keccak256_verify`, which is allowed by default, but warns by default when the project targets hard fork 2 (with `hard_fork_2 = true` in [`Rue.toml`](/docs/projects.md#compiler), or `--hard-fork-2`). Before hard fork 2, `keccak256_verify` is the only way to check a Keccak-256 hash, since `keccak256` is an error. After it, the same check can be written as `assert keccak256(value) == hash`, and the lint suggests that as a fix.
+Most lints have the same default level for every program. The exceptions are `needless_keccak256_verify` and `manual_sha256tree` (**Unreleased**), which are allowed by default, but warn by default when the project targets hard fork 2 (with `hard_fork_2 = true` in [`Rue.toml`](/docs/projects.md#compiler), or `--hard-fork-2`).
+
+Before hard fork 2, `keccak256_verify` is the only way to check a Keccak-256 hash, since `keccak256` is an error. After it, the same check can be written as `assert keccak256(value) == hash`, and `needless_keccak256_verify` suggests that as a fix.
+
+`manual_sha256tree` suggests the [`sha256tree`](/docs/builtins.md#sha256tree) builtin where `tree_hash`, `tree_hash_atom` or `tree_hash_pair` compute the same hash. It's never reported without `hard_fork_2`, since `sha256tree` is an error then.
+
+Lints that aren't in a release yet are marked as [**Unreleased**](/docs/installation.md#unreleased-features).
 
 ### Unused
 
@@ -206,10 +212,12 @@ Most lints have the same default level for every program. The exception is `need
 
 ### Other
 
-| Lint                           | Default | Description                                                                                                                                                                         |
-| ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `imprecise_narrowing`          | warn    | Type guards and `match` arms that leave too many combinations of a struct's fields to narrow it by, so the fields that are left are merged and the struct is wider than it could be |
-| `debug_statement`              | allow   | `debug` statements, which shouldn't be left in a release build                                                                                                                      |
-| `needless_keccak256_verify`    | allow   | `keccak256_verify` calls, which can be written as `assert keccak256(value) == hash` after hard fork 2 (warns by default with `hard_fork_2`)                                         |
-| `unknown_lint`                 | warn    | Lint names in attributes or `Rue.toml` that don't refer to a known lint or group                                                                                                    |
-| `unfulfilled_lint_expectation` | warn    | `expect` attributes whose lint is never reported inside of them                                                                                                                     |
+| Lint                           | Default | Description                                                                                                                                                                                                                     |
+| ------------------------------ | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `imprecise_narrowing`          | warn    | Type guards and `match` arms that leave too many combinations of a struct's fields to narrow it by, so the fields that are left are merged and the struct is wider than it could be                                             |
+| `debug_statement`              | allow   | `debug` statements, which shouldn't be left in a release build                                                                                                                                                                  |
+| `missing_docs`                 | allow   | **Unreleased.** Exported items, and the fields and variants of exported structs and enums, that have no documentation (`///` comments)                                                                                          |
+| `needless_keccak256_verify`    | allow   | `keccak256_verify` calls, which can be written as `assert keccak256(value) == hash` after hard fork 2 (warns by default with `hard_fork_2`)                                                                                     |
+| `manual_sha256tree`            | allow   | **Unreleased.** Tree hashes computed with `tree_hash`, `tree_hash_atom` or `tree_hash_pair` from the standard library, which the cheaper `sha256tree` operator computes after hard fork 2 (warns by default with `hard_fork_2`) |
+| `unknown_lint`                 | warn    | Lint names in attributes or `Rue.toml` that don't refer to a known lint or group                                                                                                                                                |
+| `unfulfilled_lint_expectation` | warn    | `expect` attributes whose lint is never reported inside of them                                                                                                                                                                 |

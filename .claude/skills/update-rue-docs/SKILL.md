@@ -7,14 +7,16 @@ argument-hint: "<release tag or commit, default: latest release>"
 # Update the Rue docs
 
 The pages in `docs/` document the [Rue](https://github.com/xch-dev/rue) language, standard library and
-tooling. The Rue version they're written against is in `.rue-version`. Your job is to bring the docs up
-to date with a newer Rue release (the argument, or the latest release if none is given), and open a PR.
+tooling. The latest Rue release they describe is in `.rue-version`, and `.rue-unreleased` has the commit on
+Rue's `main` that they're up to date with, which can be ahead of the release. Your job is to bring the
+docs up to date with a newer Rue release or commit (the argument, or the latest release if none is
+given), and open a PR.
 
 ## 1. Get the diff
 
 1. Clone or update Rue somewhere outside this repo (or use an existing checkout, read only). Check out
    the target in a separate worktree, so you have its source to read: `git worktree add --detach <dir> <target>`.
-2. Resolve the target to a tag or full commit hash, and diff it against the tag in `.rue-version`:
+2. Resolve the target to a tag or full commit hash, and diff it against the commit in `.rue-unreleased`:
    `git log --oneline <old>..<target>` and `git diff <old>..<target> -- crates README.md tests examples`.
    Ignore CI, benchmarks, dependency bumps and internal refactors that don't change what users see.
 3. Read the release notes (`gh release view <tag> --repo xch-dev/rue`) and the descriptions of the
@@ -74,7 +76,19 @@ Conventions:
 
 - The docs describe Rue as it is at the target version, as if it's always been that way. Don't label
   anything as new, don't mention Rue versions in prose (other than `.rue-version`, the `rue init`
-  manifest sample, and the tutorials' "last tested with" notes), and don't describe old behaviour.
+  manifest sample, the tutorials' "last tested with" notes, and unreleased changes), and don't
+  describe old behaviour.
+- The exception is anything that users can't install yet, which is what's in the target but not in the
+  latest release on [crates.io](https://crates.io/crates/rue-cli). Mark it as **Unreleased**, and say
+  what the latest release does instead if that's different:
+  - A section starts with an `:::info[Unreleased]` callout that links to
+    `/docs/installation.md#unreleased-features`. A table row, list item or sentence has `**Unreleased**`.
+  - The list in that section of `docs/installation.md` has everything that's unreleased.
+  - An example that the latest release can't compile is a ` ```rue unreleased ` block.
+
+  When the release comes out, remove all of these for what it includes (`grep -rni unreleased docs`,
+  and `grep -rn` the previous version number), along with any description of the older behaviour.
+
 - Every claim must match what the compiler actually does. When in doubt, compile a scratch program
   with the target's CLI rather than trusting the source's comments or the old docs.
 - Pages are conceptual: what something is, when to use it, how it fits with the rest of the language,
@@ -92,6 +106,7 @@ Conventions:
     (`{/* ... */}`) next to it saying why. Remove these when the formatter is fixed.
   - ` ```rue hard_fork_2 ` for code that uses builtins only available after hard fork 2 (such as
     `modpow` and `keccak256`). The block is compiled and tested with `--hard-fork-2`.
+  - ` ```rue unreleased ` for a block that needs an unreleased change (see above).
 - If an example shows output (CLI output in a ` ```bash ` block, a compiled program, a hash), run it
   with the target's CLI and paste the real output.
 - Link other pages with `/docs/<path>.md#anchor`. `pnpm build` fails on broken links and anchors.
@@ -111,10 +126,12 @@ release uses the target yet, leave the tutorials' versions alone, and say so in 
 
 ## 4. Verify
 
-1. Update `.rue-version` to the target version, and update the version in the `rue init` manifest
-   sample in `docs/projects.md`.
-2. Run `pnpm check:rue-examples --rue <path to the target's rue binary>` until every example passes.
-   Failures name the markdown file and the line of the block.
+1. Update `.rue-version` to the latest release, and `.rue-unreleased` to the full hash of the target's
+   commit (for a release, the commit it's tagged at), and update the version in the `rue init`
+   manifest sample in `docs/projects.md`.
+2. Run `pnpm check:rue-examples --unreleased --rue <path to the target's rue binary>` until every
+   example passes. Failures name the markdown file and the line of the block. CI also checks them
+   with the latest release, where the `unreleased` blocks must fail to compile.
 3. Have a separate reviewer (a subagent given the changed pages, the target's source and its CLI, not
    your conclusions) check the prose, tables and examples against the source, and fix what it finds.
 4. Run `pnpm exec prettier --write .`, `pnpm prettier`, `pnpm typecheck` and `pnpm build`, and make

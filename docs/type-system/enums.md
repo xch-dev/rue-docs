@@ -154,6 +154,30 @@ test fn discriminants() {
 }
 ```
 
+### Tree Enums
+
+:::info[Unreleased]
+Tree enums aren't in Rue 0.13.1. See [Unreleased Features](/docs/installation.md#unreleased-features).
+:::
+
+Like a [tree struct](/docs/type-system/structs.md#tree-structs), an enum can be marked with `tree` to put the fields of its variants in a balanced binary tree rather than a list. Each variant is then a pair of its discriminant and the tree of its fields:
+
+```rue unreleased
+tree enum Shape {
+    Empty,
+    Circle { radius: Int },
+    Rect { width: Int, height: Int },
+}
+
+test fn layout() {
+    assert tree_hash(Shape::Empty) == tree_hash((0, nil));
+    assert tree_hash(Shape::Circle { radius: 3 }) == tree_hash((1, 3));
+    assert tree_hash(Shape::Rect { width: 2, height: 4 }) == tree_hash((2, (2, 4)));
+}
+```
+
+The discriminant is always first, so a type guard or `match` works the same way. The fields of a tree enum's variants can't be spread. If none of the variants have fields, `tree` makes no difference, and each variant is only its discriminant.
+
 ## Variant Fields
 
 The fields of a variant work the same way as the fields of a struct. They can have [default values](/docs/type-system/structs.md#default-values), fields with a literal type and default value act as constants, and the last field can be a [spread field](/docs/type-system/structs.md#spread-fields).

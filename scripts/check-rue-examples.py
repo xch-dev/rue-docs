@@ -19,45 +19,57 @@ The info string after ```rue changes what's checked:
 - ```rue hard_fork_2
                  Compile and test the block with `--hard-fork-2`, for code that uses builtins that
                  are only available after hard fork 2, such as `modpow` and `keccak256`.
+- ```rue unreleased
+                 The block uses something that isn't in a Rue release yet.
 
-The examples are written against the Rue version in `.rue-version`, and the CLI being used must be
-that version.
+The docs describe the latest Rue release, whose version is in `.rue-version`, along with what's been
+merged since, up to the commit in `.rue-unreleased`. So the examples are checked twice:
+
+- With the release, every block must pass except the `unreleased` ones, which must fail to compile
+  (or name an unknown lint). If one compiles, it doesn't need to be marked (or the feature has been released since).
+- With `--unreleased`, and a CLI built from the commit in `.rue-unreleased`, every block must pass.
 
 Usage:
-  scripts/check-rue-examples.py [PAGE.md ...] [--rue PATH]
+  scripts/check-rue-examples.py [PAGE.md ...] [--rue PATH] [--unreleased]
 
-  PAGE.md     Only check these pages (default: every page in docs/).
-  --rue PATH  The `rue` binary to use (default: `rue` on PATH), for example one built from a local
-              checkout to check the docs against an unreleased change.
+  PAGE.md       Only check these pages (default: every page in docs/).
+  --rue PATH    The `rue` binary to use (default: `rue` on PATH).
+  --unreleased  The binary is built from the commit in `.rue-unreleased`, rather than a release.
 """
 
 import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 VERSION_FILE = ROOT / ".rue-version"
+UNRELEASED_FILE = ROOT / ".rue-unreleased"
 FENCE = re.compile(r"^(\s*)```rue\b(.*)$")
-MODES = {"ignore", "error", "warn", "nofmt", "hard_fork_2"}
+MODES = {"ignore", "error", "warn", "nofmt", "hard_fork_2", "unreleased"}
+JOBS = 4
 
 
 def parse_args(argv):
-    pages, rue = [], "rue"
+    pages, rue, unreleased = [], "rue", False
     i = 0
     while i < len(argv):
         if argv[i] == "--rue":
             rue = str(Path(argv[i + 1]).resolve())
             i += 2
+        elif argv[i] == "--unreleased":
+            unreleased = True
+            i += 1
         elif argv[i] in ("-h", "--help"):
             print(__doc__)
             sys.exit(0)
         else:
             pages.append(Path(argv[i]).resolve())
             i += 1
-    return pages or sorted(DOCS.rglob("*.md")), rue
+    return pages or sorted(DOCS.rglob("*.md")), rue, unreleased
 
 
 def extract(page):
@@ -101,7 +113,7 @@ def cli_version(rue):
         return match.group(1)
 
 
-def check(rue, modes, code, tmp):
+def check(rue, unreleased, modes, code, tmp):
     """Returns the problems with a block, if any."""
     unknown = modes - MODES
     if unknown:
@@ -115,6 +127,11 @@ def check(rue, modes, code, tmp):
     status, output = run(rue, ["test", *flags, "main.rue"], tmp)
     errors = diagnostics(output, "Error")
     warnings = diagnostics(output, "Warning")
+
+    if "unreleased" in modes and not unreleased:
+        # A lint that's too new is a warning rather than an error
+        unsupported = errors or "Warning[unknown_lint]" in output
+        return [] if unsupported else ["Marked `unreleased`, but it compiles with the released version"]
 
     if "error" in modes:
         return [] if errors else ["Expected the block to fail to compile, but it compiled"]
@@ -142,33 +159,43 @@ def check(rue, modes, code, tmp):
 
 
 def main():
-    pages, rue = parse_args(sys.argv[1:])
+    pages, rue, unreleased = parse_args(sys.argv[1:])
 
     expected = VERSION_FILE.read_text().strip()
     actual = cli_version(rue)
-    if actual != expected:
+    # A CLI built from a commit has the version of the last release, or of the next one if it's
+    # already been bumped, so only a released one can be checked
+    if not unreleased and actual != expected:
         sys.exit(
             f"The docs are written against Rue {expected} (see .rue-version), but `{rue}` is {actual}. "
             "Install the right version with `cargo install rue-cli --version "
             f"{expected}`, or pass a different binary with --rue."
         )
 
-    checked = failed = 0
-    for page in pages:
-        relative = page.relative_to(ROOT)
-        for line, modes, code in extract(page):
-            if "ignore" in modes:
-                continue
-            checked += 1
-            with tempfile.TemporaryDirectory() as tmp:
-                problems = check(rue, modes, code, tmp)
+    name = f"commit {UNRELEASED_FILE.read_text().strip()[:8]}" if unreleased else actual
+
+    blocks = [
+        (page.relative_to(ROOT), line, modes, code)
+        for page in pages
+        for line, modes, code in extract(page)
+        if "ignore" not in modes
+    ]
+
+    def check_block(block):
+        _, _, modes, code = block
+        with tempfile.TemporaryDirectory() as tmp:
+            return check(rue, unreleased, modes, code, tmp)
+
+    failed = 0
+    with ThreadPoolExecutor(JOBS) as pool:
+        for (page, line, _, _), problems in zip(blocks, pool.map(check_block, blocks)):
             if problems:
                 failed += 1
-                print(f"{relative}:{line}")
+                print(f"{page}:{line}")
                 for problem in problems:
                     print("    " + problem.replace("\n", "\n    "))
 
-    print(f"Checked {checked} examples against Rue {actual}: {checked - failed} passed, {failed} failed")
+    print(f"Checked {len(blocks)} examples against Rue {name}: {len(blocks) - failed} passed, {failed} failed")
     sys.exit(1 if failed else 0)
 
 

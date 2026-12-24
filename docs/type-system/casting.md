@@ -38,7 +38,7 @@ A cast is only allowed if the value is already known to have the structure of th
 
 A value can't be cast to [`Never`](/docs/type-system/atoms.md#never), or to any other type that has no values (such as `(Int, Never)`), unless the value's own type has no values either.
 
-Casting to a type that the value is already compatible with is reported by the `unnecessary_cast` [lint](/docs/lints.md).
+Casting between types that can be assigned to each other anyway, such as from `Bytes` to `String`, is reported by the `unnecessary_cast` [lint](/docs/lints.md).
 
 ## Casting After a Guard
 

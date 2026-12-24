@@ -8,7 +8,7 @@ There are a number of built-in types, functions, and constants. These are intrin
 
 Most builtin functions compile directly to a CLVM operator. They can only be called directly, rather than being used as a value.
 
-A few builtins depend on which version of mainnet you target. `modpow` and `keccak256` are only available after hard fork 2, so they're an error unless the `hard_fork_2` [compiler option](/docs/projects.md#targeting-mainnet) is on (`hard_fork_2 = true` in `Rue.toml`, or `--hard-fork-2`). Until hard fork 2, mainnet also limits the length of the operands of some arithmetic builtins, which the `operand_limits` option targets (see [Operand Limits](#operand-limits)).
+A few builtins depend on which version of mainnet you target. `modpow`, `keccak256` and `sha256tree` (**Unreleased**) are only available after hard fork 2, so they're an error unless the `hard_fork_2` [compiler option](/docs/projects.md#hard-fork-2) is on (`hard_fork_2 = true` in `Rue.toml`, or `--hard-fork-2`). Until hard fork 2, mainnet also limits the length of the operands of some arithmetic builtins, which the `operand_limits` option targets (see [Operand Limits](#operand-limits)).
 
 ## Types
 
@@ -86,7 +86,7 @@ fn main() -> Bytes32 {
 }
 ```
 
-Mainnet only has a `keccak256` operator after hard fork 2, so this needs the `hard_fork_2` [compiler option](/docs/projects.md#targeting-mainnet). Without it, use [`keccak256_verify`](#keccak256_verify) to check a hash instead.
+Mainnet only has a `keccak256` operator after hard fork 2, so this needs the `hard_fork_2` [compiler option](/docs/projects.md#hard-fork-2). Without it, use [`keccak256_verify`](#keccak256_verify) to check a hash instead.
 
 ### `keccak256_inline`
 
@@ -103,7 +103,25 @@ fn main(value: Bytes, hash: Bytes32) -> Bytes {
 }
 ```
 
-Unlike `keccak256`, this works before hard fork 2, since it's compiled to a check inside of a softfork guard, which mainnet can already run. With `hard_fork_2`, it's still compiled inside the softfork guard, so `assert keccak256(value) == hash;` does the same check more directly, and the `needless_keccak256_verify` [lint](/docs/lints.md) suggests writing it that way. The lint is allowed by default, and warns by default when `hard_fork_2` is on.
+Unlike `keccak256`, this works before hard fork 2, since it's compiled to a check inside of a softfork guard, which mainnet can already run. With `hard_fork_2`, it's compiled to a plain comparison with the `keccak256` operator instead. `assert keccak256(value) == hash;` does the same check more directly then, so the `needless_keccak256_verify` [lint](/docs/lints.md) suggests writing it that way. The lint is allowed by default, and warns by default when `hard_fork_2` is on.
+
+### `sha256tree`
+
+:::info[Unreleased]
+`sha256tree` isn't in Rue 0.13.1. See [Unreleased Features](/docs/installation.md#unreleased-features).
+:::
+
+Calculates the [tree hash](/docs/standard-library.md#tree-hashing) of any value. It gives the same hash as `tree_hash` from the standard library, but it's a single CLVM operator rather than a recursive function:
+
+```rue hard_fork_2 unreleased
+fn main(conditions: List<Condition>) -> Bytes32 {
+    sha256tree(conditions)
+}
+```
+
+This makes it much smaller and cheaper. For example, a program that hashes a single `CREATE_COIN` condition costs 62,247 with `sha256tree`, and 1,137,238 with `tree_hash`. Most of the difference is the size of the `tree_hash` function, which is only included in the program once.
+
+Mainnet only has this operator after hard fork 2, so it needs the `hard_fork_2` [compiler option](/docs/projects.md#hard-fork-2). With that on, the `manual_sha256tree` [lint](/docs/lints.md) suggests it in place of `tree_hash`, `tree_hash_atom` and `tree_hash_pair` where it computes the same hash. Without it, use `tree_hash`.
 
 ### `coinid`
 
@@ -144,7 +162,7 @@ fn main() -> Int {
 
 ### `modpow`
 
-Computes `(base ^ exponent) % modulus`. The base may be negative, the exponent must not be, and the modulus must not be `0`. Mainnet only enables `modpow` after hard fork 2, so it needs the `hard_fork_2` [compiler option](/docs/projects.md#targeting-mainnet):
+Computes `(base ^ exponent) % modulus`. The base may be negative, the exponent must not be, and the modulus must not be `0`. Mainnet only enables `modpow` after hard fork 2, so it needs the `hard_fork_2` [compiler option](/docs/projects.md#hard-fork-2):
 
 ```rue hard_fork_2
 fn main() -> Int {
@@ -175,7 +193,13 @@ Until hard fork 2, mainnet runs programs with a `LIMITS` flag, which makes some 
 - `modpow` fails if the base, exponent or modulus is longer than 256 bytes.
 - Multiplying a `PublicKey` or `Signature` by an `Int` (`g1_multiply` and `g2_multiply` in CLVM) fails if the scalar is longer than 1024 bytes.
 
-By default, Rue targets CLVM without `LIMITS`, so these operators are treated as unable to fail because of an operand's length (and `/`, `%` and `divmod` only fail when dividing by zero). A program compiled that way can pass its tests and still fail on mainnet before hard fork 2 when an operand exceeds a limit, and the optimizer may change whether a release build hits a limit. If your puzzle can be given long operands, turn on the `operand_limits` [compiler option](/docs/projects.md#targeting-mainnet) (`operand_limits = true` in `Rue.toml`, or `--operand-limits`). Then release builds fail under `LIMITS` exactly when debug builds do, and `rue test` runs with `LIMITS`. It can't be combined with `hard_fork_2`, which removes `LIMITS`.
+By default, the compiler targets CLVM with `LIMITS`, using the `operand_limits` [compiler option](/docs/projects.md#operand-limits). It treats these operators as able to fail because of an operand's length, so release builds fail under `LIMITS` exactly when debug builds do, and `rue test` runs with `LIMITS`.
+
+You can turn it off with `operand_limits = false` in `Rue.toml`, or with `--no-operand-limits`. Some programs are smaller that way, since `*` is then treated as unable to fail, and `/`, `%` and `divmod` as only failing when dividing by zero. But a program compiled that way can pass its tests and still fail on mainnet before hard fork 2 when an operand exceeds a limit, and the optimizer may change whether a release build hits a limit. `operand_limits` can't be combined with `hard_fork_2`, which removes `LIMITS`.
+
+:::info[Unreleased]
+In Rue 0.13.1, `operand_limits` is off by default. If your puzzle can be given long operands, turn it on with `operand_limits = true` in `Rue.toml`, or with `--operand-limits`.
+:::
 
 ### `any`, `all`
 
@@ -298,4 +322,4 @@ fn main(public_key: R1PublicKey, message_hash: Bytes32, signature: R1Signature) 
 }
 ```
 
-With the `hard_fork_2` [compiler option](/docs/projects.md#targeting-mainnet), `secp256k1_verify` and `secp256r1_verify` are compiled to the 1-byte opcodes that hard fork 2 adds for them. Otherwise, they're compiled to the 4-byte opcodes that encode their cost. Both behave the same, but the 1-byte opcodes make the program shorter.
+With the `hard_fork_2` [compiler option](/docs/projects.md#hard-fork-2), `secp256k1_verify` and `secp256r1_verify` are compiled to the 1-byte opcodes that hard fork 2 adds for them. Otherwise, they're compiled to the 4-byte opcodes that encode their cost. Both behave the same, but the 1-byte opcodes make the program shorter.

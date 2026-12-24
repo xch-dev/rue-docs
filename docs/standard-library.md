@@ -21,7 +21,7 @@ Everything in the standard library can also be referenced with a path through th
 | `std::conditions`      | The `types`, `opcodes` and `message_flags` modules for conditions.   |
 | `std::tree_hash`       | `tree_hash`, `tree_hash_atom`, and `tree_hash_pair`.                 |
 | `std::curry_tree_hash` | `curry_tree_hash`.                                                   |
-| `std::list`            | `length`, `reverse`, and `contains`.                                 |
+| `std::list`            | The [list functions](#lists).                                        |
 | `std::merkle`          | `MerkleProof`, `calculate_merkle_root`, and `simplify_merkle_proof`. |
 | `std::utils`           | `deep_equal`.                                                        |
 | `std::offer`           | `NotarizedPayment` and `Payment`, for settlement payments in offers. |
@@ -177,6 +177,8 @@ The tree hash of a value is the standard way to hash CLVM values, and the tree h
 
 If you already know that a value is an atom, or have the tree hashes of the values in a pair, `tree_hash_atom` and `tree_hash_pair` are much cheaper than `tree_hash`.
 
+After hard fork 2, the [`sha256tree`](/docs/builtins.md#sha256tree) builtin computes the same hash as `tree_hash` with a single operator (**Unreleased**).
+
 ### Currying
 
 `curry_tree_hash(mod_hash: Bytes32, parameters: List<Bytes32>) -> Bytes32` computes the puzzle hash of a program with the given parameters curried in, given the tree hash of the program and the tree hash of each parameter.
@@ -217,6 +219,70 @@ test fn lists() {
 ```
 
 If your program defines its own function with the same name as one of these, such as `contains`, its own function is used instead.
+
+### Sorting
+
+:::info[Unreleased]
+The sorting functions, and the ones that check the order of a list, aren't in Rue 0.13.1. See [Unreleased Features](/docs/installation.md#unreleased-features).
+:::
+
+| Function                                                                       | Description                                                     |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| `insertion_sort(list: List<Int>) -> List<Int>`                                 | Sorts the integers in ascending order, with an insertion sort.  |
+| `insertion_sort_descending(list: List<Int>) -> List<Int>`                      | Sorts the integers in descending order, with an insertion sort. |
+| `insertion_sort_by<T>(list: List<T>, less: fn(a: T, b: T) -> Bool) -> List<T>` | Sorts the items with a function, with an insertion sort.        |
+| `merge_sort(list: List<Int>) -> List<Int>`                                     | Sorts the integers in ascending order, with a merge sort.       |
+| `merge_sort_descending(list: List<Int>) -> List<Int>`                          | Sorts the integers in descending order, with a merge sort.      |
+| `merge_sort_by<T>(list: List<T>, less: fn(a: T, b: T) -> Bool) -> List<T>`     | Sorts the items with a function, with a merge sort.             |
+
+The `_by` functions sort any type of item. The `less` function returns whether `a` comes before `b`, and items that are equal (neither comes before the other) stay in the order they were in:
+
+```rue unreleased
+struct Payment {
+    id: Int,
+    amount: Int,
+}
+
+test fn sorts() {
+    assert deep_equal(insertion_sort([3, 1, 2]), [1, 2, 3]);
+    assert deep_equal(insertion_sort_descending([3, 1, 2]), [3, 2, 1]);
+
+    let payments = [Payment { id: 1, amount: 500 }, Payment { id: 2, amount: 100 }];
+    let sorted = insertion_sort_by(payments, fn(a, b) => a.amount < b.amount);
+    assert deep_equal(sorted, [Payment { id: 2, amount: 100 }, Payment { id: 1, amount: 500 }]);
+}
+```
+
+Use an insertion sort for short lists, since it adds the least code to the program. Its cost grows with the square of the length of the list, though, so a merge sort is cheaper in total once a list has more than about 85 items in random order. In an insertion sort's worst case, which is a list in the opposite order, that's about 55 items. The cost of a merge sort barely depends on the order of the items, so it's the safer choice if whoever spends the coin chooses a long list.
+
+### Checking the Order
+
+| Function                                                                        | Description                                                         |
+| ------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `is_sorted(list: List<Int>) -> Bool`                                            | Returns whether each integer is at least the one before it.         |
+| `is_sorted_descending(list: List<Int>) -> Bool`                                 | Returns whether each integer is at most the one before it.          |
+| `is_strictly_sorted(list: List<Int>) -> Bool`                                   | Returns whether each integer is greater than the one before it.     |
+| `is_strictly_sorted_descending(list: List<Int>) -> Bool`                        | Returns whether each integer is less than the one before it.        |
+| `is_sorted_by<T>(list: List<T>, less: fn(a: T, b: T) -> Bool) -> Bool`          | Returns whether no item comes before the one before it, by `less`.  |
+| `is_strictly_sorted_by<T>(list: List<T>, less: fn(a: T, b: T) -> Bool) -> Bool` | Returns whether each item comes after the one before it, by `less`. |
+
+Checking the order of a list costs much less than sorting it. So if a puzzle needs a sorted list, you can have the solution provide it in order, and check it. A strictly sorted list can't have the same item twice, which makes this a cheap way to make sure that there are no duplicates:
+
+```rue unreleased
+fn check_unique(coin_ids: List<Bytes32>) {
+    assert is_strictly_sorted_by(coin_ids, fn(a, b) => a < b), "duplicate or out of order coin id";
+}
+
+test fn checks_the_order() {
+    let a: Bytes32 = 0x1111111111111111111111111111111111111111111111111111111111111111;
+    let b: Bytes32 = 0x2222222222222222222222222222222222222222222222222222222222222222;
+    check_unique([a, b]);
+    assert is_sorted([1, 2, 2]);
+    assert !is_strictly_sorted([1, 2, 2]);
+}
+```
+
+An empty list, or a list with one item, is always sorted.
 
 ## Utilities
 

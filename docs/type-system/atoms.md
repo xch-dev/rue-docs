@@ -186,7 +186,7 @@ This compiles to the CLVM `strlen` operator.
 
 ## Indexing and Slicing
 
-You can read a single byte of an atom by its index, or a range of bytes with a slice. Indexes start at `0`, and a slice includes its start but not its end:
+You can read a single byte of a `Bytes` value (including a `Bytes32` or `String`) by its index, or a range of bytes with a slice. Indexes start at `0`, and a slice includes its start but not its end:
 
 | Expression          | Result                               |
 | ------------------- | ------------------------------------ |
@@ -195,7 +195,7 @@ You can read a single byte of an atom by its index, or a range of bytes with a s
 | `value[start..]`    | The bytes from `start` to the end    |
 | `value[..end]`      | The bytes from the start up to `end` |
 
-The result is always bytes, including for a single byte, which is a `Bytes` value of length 1 rather than an `Int`. Indexing or slicing a `String` gives a `String`, and any other atom type gives `Bytes`. The indexes must be `Int` values.
+The result is always bytes, including for a single byte, which is a `Bytes` value of length 1 rather than an `Int`. Indexing or slicing a `String` gives a `String`, and anything else gives `Bytes`. The indexes must be `Int` values. Other atom types need to be cast to `Bytes` first, such as `(public_key as Bytes)[0]`.
 
 ```rue
 test fn slicing() {
@@ -224,7 +224,7 @@ Nothing can be assigned or cast to `Never`, and a value can't be checked against
 
 Because the various atom types differ solely by semantic meaning, there can be overlap in their CLVM representation. This is important to know when you need to differentiate between different values at runtime.
 
-For example, the values `nil`, `false`, `0`, `""`, and `[]` all have the same runtime representation (even though each of them are semantically different and would require a cast to one another).
+For example, the values `nil`, `false`, `0`, `""`, and `[]` all have the same runtime representation (even though `0` and `false` are semantically different, and need a cast to be used as any of the others).
 
 This is also why a type guard can't distinguish between `Int` and `nil`, since `0` and `nil` are the same value.
 
@@ -250,4 +250,6 @@ fn main(mode: Mode) -> Bool {
 }
 ```
 
-It allows for more efficient type checking, disambiguation of values at runtime, and preventing certain logic errors at compile time. For example, a struct field with a literal type can tell structs apart in a [type guard](/docs/type-system/guards.md), and the [discriminants of enum variants](/docs/type-system/enums.md) work the same way, which is how the type of a [condition](/docs/standard-library.md#conditions) can be narrowed.
+A negative integer can't be written as a type, so for example, `-1` can't be used in a union or as the pattern of a [`match`](/docs/match.md) arm.
+
+Literal types allow for more efficient type checking, disambiguation of values at runtime, and preventing certain logic errors at compile time. For example, a struct field with a literal type can tell structs apart in a [type guard](/docs/type-system/guards.md), and the [discriminants of enum variants](/docs/type-system/enums.md) work the same way, which is how the type of a [condition](/docs/standard-library.md#conditions) can be narrowed.

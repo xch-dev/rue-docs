@@ -153,7 +153,7 @@ Lambdas can be generic as well, such as `fn<U>(value: U): U => value`.
 
 ## Limitations
 
-A generic type parameter could be any type at runtime, so values of a generic type can't be checked with a [type guard](/docs/type-system/guards.md#generic-types), and you can't access fields on them. You can still pass them around, store them in pairs and structs, and return them.
+A generic type parameter could be any type at runtime, so a [type guard](/docs/type-system/guards.md#generic-types) can't check whether a value is a `T`, and you can't access fields on a value of type `T`. You can still pass it around, store it in pairs and structs, return it, and check it against a type that isn't generic, such as `value is Int`.
 
 A type parameter is never inferred as another function's type parameter, which would leave it unbound outside of that function. For example, with `fn apply2<T>(f: fn<U>(x: U) -> T) -> T`, the call `apply2(identity)` would need `T` to be `identity`'s own type parameter, so it's rejected (with "Cannot infer generic `T` for `apply2`", or an error that the function types are incompatible when something else fixes `T`), and specifying `T` explicitly doesn't help either, since `identity` doesn't return a `T` for every input.
 

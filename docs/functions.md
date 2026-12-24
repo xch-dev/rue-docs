@@ -271,6 +271,37 @@ In this case, `create_adder` returns a closure which captures the value of `a` i
 
 A captured value is evaluated once, when the closure is created, rather than each time the closure is called.
 
+## Functions as Values
+
+When you use a named function as a value, such as by passing it to another function, returning it or hashing it, the value is the program that `rue build` compiles the function to on its own. So its tree hash is the same in every program that uses it, and it's the puzzle hash that you'd get by building the function as an [entrypoint](#entrypoints):
+
+```rue
+fn helper(value: Int) -> Int {
+    value * 2 + 1
+}
+
+export fn puzzle(value: Int) -> Int {
+    helper(value) + helper(value + 1)
+}
+
+export fn puzzle_hash() -> Bytes32 {
+    // The same as the output of `rue build --hash --export puzzle`
+    const { tree_hash(puzzle) }
+}
+
+test fn same_hash() {
+    assert puzzle_hash() == tree_hash(puzzle);
+}
+```
+
+The program is always compiled for release, even in a debug build or in `rue test`, so a test sees the same hash as the puzzle you deploy (except in the cases below). This also means that an assertion that fails inside of it doesn't report its message or location.
+
+There are a few cases where the value isn't that program:
+
+- Lambdas are built when the program runs, since they can capture values.
+- If two functions use each other as values, neither program can contain the other, so both are built when the program runs instead. Their hashes aren't the same as the output of `rue build`.
+- A function that uses itself as a value at runtime, such as `tree_hash(main)` inside of `main`, gets a value that's built when it runs if the function is the entrypoint. This has a different hash, which also differs between debug and release builds. If it's called by another function instead, such as a test, it gets the hash of the built program, so a test doesn't show the difference. In a const expression, it's an error, since the function would depend on its own hash.
+
 ## Function Types
 
 The type of a function is written like its signature, with the `fn` keyword, parameter names, and the return type:
@@ -296,5 +327,5 @@ The return type of a function type is required. A function type can also have a 
 A function can be assigned to a function type if it has the same number of parameters, each parameter accepts at least the expected type, and it returns a compatible value. So a function that accepts `Bytes` can be used where a function that accepts `Bytes32` is expected, but not the other way around.
 
 :::note
-A function value is just a compiled CLVM program at runtime, and how it's compiled differs between debug and release builds, so a type guard or `match` that would have to look at a function value is an error. See [Type Guards](/docs/type-system/guards.md#function-types).
+A function value is just a CLVM program at runtime, and a lambda's program differs between debug and release builds, so a type guard or `match` that would have to look at a function value is an error. See [Type Guards](/docs/type-system/guards.md#function-types).
 :::

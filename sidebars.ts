@@ -22,6 +22,7 @@ const sidebars: SidebarsConfig = {
         "loops",
         "operators",
         "modules",
+        "comments",
       ],
     },
     {

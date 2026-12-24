@@ -15,7 +15,7 @@ The `rue` command line tool is installed with `cargo install rue-cli` (see [Inst
 | `rue fmt [paths...] [--check]`   | Format Rue source files, or check that they're already formatted.     |
 | `rue lints`                      | List every lint and lint group, along with each lint's default level. |
 
-Each command has its own help, with `rue <command> --help`.
+Each command has its own help, with `rue <command> --help`. Flags that aren't in a release yet are marked as [**Unreleased**](/docs/installation.md#unreleased-features).
 
 ## `rue init`
 
@@ -40,21 +40,22 @@ If you pass a file, its `main` function is compiled instead:
 rue build puzzles/other.rue
 ```
 
-| Flag                        | Description                                                                                                                                                                                  |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `-e`, `--export`            | Compile the exported function with this name instead of `main`.                                                                                                                              |
-| `-x`, `--hex`               | Output the serialized bytecode as hex, instead of the CLVM text.                                                                                                                             |
-| `-h`, `--hash`              | Output the tree hash of the compiled program. This can be combined with `--hex` to output both.                                                                                              |
-| `-s`, `--split`             | Split the hex output into lines of 64 characters. This requires `--hex` (or `--all`).                                                                                                        |
-| `-d`, `--debug`             | Compile in debug mode, which includes `debug` statements and messages for failed assertions, and disables some optimizations.                                                                |
-| `-a`, `--all`               | Compile every entrypoint in the project, and write each one to a file. See [Building Everything](/docs/projects.md#building-everything).                                                     |
-| `--debug-metadata[=<PATH>]` | Also write a debug metadata sidecar, which `rue debug` uses to show where a failing program was in the source. See [Debug Metadata](/docs/debugging.md#debug-metadata).                      |
-| `--operand-limits`          | Target CLVM with the `LIMITS` flag that mainnet enforces until hard fork 2, the same as `operand_limits = true` in `Rue.toml`. See [Targeting Mainnet](/docs/projects.md#targeting-mainnet). |
-| `--hard-fork-2`             | Target mainnet as it will be after hard fork 2, the same as `hard_fork_2 = true` in `Rue.toml`. See [Targeting Mainnet](/docs/projects.md#targeting-mainnet).                                |
-| `-A`, `--allow`             | Allow a lint or lint group. Can be repeated.                                                                                                                                                 |
-| `-W`, `--warn`              | Report a lint or lint group as a warning. Can be repeated.                                                                                                                                   |
-| `-D`, `--deny`              | Report a lint or lint group as an error, which fails compilation. Can be repeated.                                                                                                           |
-| `-F`, `--forbid`            | Like `--deny`, but attributes and later flags can't change the level. Can be repeated.                                                                                                       |
+| Flag                        | Description                                                                                                                                                                                                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-e`, `--export`            | Compile the exported function with this name instead of `main`.                                                                                                                                                                                                             |
+| `-x`, `--hex`               | Output the serialized bytecode as hex, instead of the CLVM text.                                                                                                                                                                                                            |
+| `-h`, `--hash`              | Output the tree hash of the compiled program. This can be combined with `--hex` to output both.                                                                                                                                                                             |
+| `-s`, `--split`             | Split the hex output into lines of 64 characters. This requires `--hex` (or `--all`).                                                                                                                                                                                       |
+| `-d`, `--debug`             | Compile in debug mode, which includes `debug` statements and messages for failed assertions, and disables some optimizations.                                                                                                                                               |
+| `-a`, `--all`               | Compile every entrypoint in the project, and write each one to a file. See [Building Everything](/docs/projects.md#building-everything).                                                                                                                                    |
+| `--debug-metadata[=<PATH>]` | Also write a debug metadata sidecar, which `rue debug` uses to show where a failing program was in the source. See [Debug Metadata](/docs/debugging.md#debug-metadata).                                                                                                     |
+| `--operand-limits`          | Target CLVM with the `LIMITS` flag that mainnet enforces until hard fork 2, the same as `operand_limits = true` in `Rue.toml`. This is the default (**Unreleased**, it's off by default in Rue 0.13.1). See [Operand Limits](/docs/projects.md#operand-limits).             |
+| `--no-operand-limits`       | Target CLVM without the `LIMITS` flag, the same as `operand_limits = false` in `Rue.toml` (**Unreleased**).                                                                                                                                                                 |
+| `--hard-fork-2`             | Target mainnet as it will be after hard fork 2, the same as `hard_fork_2 = true` in `Rue.toml`. This turns `operand_limits` off (**Unreleased**, it's an error in Rue 0.13.1 if `Rue.toml` sets `operand_limits = true`). See [Hard Fork 2](/docs/projects.md#hard-fork-2). |
+| `-A`, `--allow`             | Allow a lint or lint group. Can be repeated.                                                                                                                                                                                                                                |
+| `-W`, `--warn`              | Report a lint or lint group as a warning. Can be repeated.                                                                                                                                                                                                                  |
+| `-D`, `--deny`              | Report a lint or lint group as an error, which fails compilation. Can be repeated.                                                                                                                                                                                          |
+| `-F`, `--forbid`            | Like `--deny`, but attributes and later flags can't change the level. Can be repeated.                                                                                                                                                                                      |
 
 :::note
 Since `-h` is short for `--hash`, the help text for `rue build` is only available as `--help`.
@@ -78,7 +79,8 @@ A test passes if it finishes without raising an error and returns `nil`. If a te
 | Flag                   | Description                                                                                                  |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `--max-cost`           | The maximum CLVM cost each test can use before it fails. Defaults to `11000000000`, Chia's block cost limit. |
-| `--operand-limits`     | Run the tests with the `LIMITS` flag, the same as for `rue build`.                                           |
+| `--operand-limits`     | Compile and run the tests with the `LIMITS` flag, the same as for `rue build`.                               |
+| `--no-operand-limits`  | Compile and run the tests without the `LIMITS` flag, the same as for `rue build` (**Unreleased**).           |
 | `--hard-fork-2`        | Target mainnet after hard fork 2, the same as for `rue build`.                                               |
 | `-A`, `-W`, `-D`, `-F` | Set the level of a lint or lint group, the same as for `rue build`.                                          |
 
@@ -109,13 +111,14 @@ Unlike other CLVM runners, this supports the debug output from programs compiled
 
 When it's run inside of a project, the program is run for the target that the project's `Rue.toml` sets (see [Targeting Mainnet](/docs/projects.md#targeting-mainnet)).
 
-| Flag                      | Description                                                                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `-x`, `--hex`             | Read the program and solution as serialized hex, instead of CLVM text.                                                                     |
-| `--debug-metadata <PATH>` | A debug metadata sidecar from `rue build --debug-metadata`, used to show where the program was in the source if it fails. Can be repeated. |
-| `--operand-limits`        | Run the program with the `LIMITS` flag that mainnet enforces until hard fork 2.                                                            |
-| `--hard-fork-2`           | Run the program as mainnet will after hard fork 2, with its cost model.                                                                    |
-| `--max-cost`              | The maximum CLVM cost the program can use before it fails. Defaults to `11000000000`, Chia's block cost limit.                             |
+| Flag                      | Description                                                                                                                                              |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `-x`, `--hex`             | Read the program and solution as serialized hex, instead of CLVM text.                                                                                   |
+| `--debug-metadata <PATH>` | A debug metadata sidecar from `rue build --debug-metadata`, used to show where the program was in the source if it fails. Can be repeated.               |
+| `--operand-limits`        | Run the program with the `LIMITS` flag that mainnet enforces until hard fork 2. This is the default (**Unreleased**, it's off by default in Rue 0.13.1). |
+| `--no-operand-limits`     | Run the program without the `LIMITS` flag (**Unreleased**).                                                                                              |
+| `--hard-fork-2`           | Run the program as mainnet will after hard fork 2, with its cost model.                                                                                  |
+| `--max-cost`              | The maximum CLVM cost the program can use before it fails. Defaults to `11000000000`, Chia's block cost limit.                                           |
 
 ## `rue lints`
 

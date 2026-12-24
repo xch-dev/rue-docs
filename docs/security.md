@@ -8,7 +8,7 @@ Puzzles control real value on the blockchain, and anyone can choose the solution
 
 ## Untrusted Values
 
-While Rue's type system aims to provide the means to comprehensively check the type of values at runtime, the types of the parameters of the `main` function are assumed to be correct. Nothing checks that a solution actually matches the types you declared.
+While Rue's type system aims to provide the means to comprehensively check the type of values at runtime, the types of the parameters of the `main` function are assumed to be correct. They describe the solution the puzzle expects, but nothing checks that a solution actually matches them, in the same way that a Chialisp puzzle doesn't check the solution it destructures.
 
 This means that a program like this is actually incorrect:
 
@@ -49,7 +49,14 @@ Now, if someone tried to play tricks with the lengths, the program would raise a
 
 The same applies to the structure of values. If a parameter is declared as a struct or a list, an attacker can pass an atom, a shorter list, or a list with extra values instead. Accessing a field of a value that isn't a pair raises an error, which is usually safe, but anything that depends on the exact contents of a value (such as a hash) should be checked.
 
-When in doubt, accept a broader type (such as `Any`) and narrow it with a [type guard](/docs/type-system/guards.md), which emits the runtime checks for you.
+When in doubt, accept a broader type (such as `Any`) and narrow it with a [type guard](/docs/type-system/guards.md), which emits the runtime checks for you. A guard on an `Any` value checks its whole shape:
+
+```rue
+fn main(value: Any) -> Int {
+    assert value is (Bytes32, Int);
+    value.rest
+}
+```
 
 ## Checks in Release Builds
 
@@ -71,13 +78,14 @@ test fn accepts_password() {
 }
 ```
 
-This means you can rely on a release build to fail whenever the debug build does, as long as the solution matches the types you declared (and, before hard fork 2, as long as the `operand_limits` option is on if mainnet's [operand limits](/docs/builtins.md#operand-limits) matter to your puzzle). Expressions that can't fail, such as `a + b`, can still be left out when their values aren't used.
+This means you can rely on a release build to fail whenever the debug build does, as long as the solution matches the types you declared (and, before hard fork 2, as long as the `operand_limits` option is on, if mainnet's [operand limits](/docs/builtins.md#operand-limits) matter to your puzzle). Expressions that can't fail, such as `a + b`, can still be left out when their values aren't used.
 
 ## Other Things to Watch Out For
 
 - `inline if` and `inline match` evaluate every branch, so an error in a branch that isn't selected still causes the program to raise. See [Inline If](/docs/control-flow.md#inline-if) and [Inline Match](/docs/match.md#inline-match).
 - `&` and `|` always evaluate both sides, so the right side raises even when the left side decides the result, and `&&` and `||` return their right side as is, which may not be `true` or `false` if it's an untrusted `Bool`. See [Logical Operators](/docs/operators.md#logical).
-- Until hard fork 2, mainnet rejects some long operands of `*`, `/`, `%`, and a few builtins, which Rue doesn't check for by default. See [Operand Limits](/docs/builtins.md#operand-limits).
+- Until hard fork 2, mainnet rejects some long operands of `*`, `/`, `%`, and a few builtins. With the `operand_limits` option off, which is the default in Rue 0.13.1, tests don't catch this. See [Operand Limits](/docs/builtins.md#operand-limits).
+- A newer version of the compiler can compile the same puzzle to a different puzzle hash, so pin the version and keep the compiled output of the puzzles you deploy. See [Deploying Puzzles](/docs/projects.md#deploying-puzzles).
 - `nil`, `0`, `false`, and `""` are the same value at runtime, so a type guard can't distinguish between them. See [Type Guards](/docs/type-system/guards.md#overlapping-values).
 - Byte values with leading zeros aren't equal to the integer they appear to represent. See [Int](/docs/type-system/atoms.md#int).
 - `unchecked_cast` bypasses the type system entirely. See [Unchecked Casts](/docs/type-system/casting.md#unchecked-casts).

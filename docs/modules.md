@@ -8,7 +8,7 @@ Modules are a way to organize your code into separate files and namespaces.
 
 ## File Structure
 
-Every `.rue` file in a [project](/docs/projects.md) is a module, and every directory is a module that contains the files and directories inside of it. The name of a file's module is its name without the `.rue` extension.
+Every `.rue` file in a [project](/docs/projects.md) is a module, and every directory is a module that contains the files and directories inside of it. The name of a file's module is its name without the `.rue` extension. Don't give a file and a directory next to it the same name (such as `utils.rue` and `utils/`), since a path can then only reach one of them.
 
 For example, take the following project:
 

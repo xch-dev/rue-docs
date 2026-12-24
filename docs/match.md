@@ -29,7 +29,7 @@ This is the same as a chain of `if` expressions with [type guards](/docs/type-sy
 The pattern of an arm is a type, the same as the type on the right side of `is`. It can be:
 
 - A struct, or a variant of an enum, such as `Shape::Circle` or `CreateCoin`.
-- A literal, such as `0`, `"yes"`, `true` or `nil`.
+- A literal, such as `0`, `"yes"`, `true` or `nil`, but not a negative integer. Use an [arm condition](#arm-conditions) for those, such as `_ if value == -1`.
 - An atom type, such as `Bytes32`, `PublicKey` or `Int`.
 - A pair or list type, such as `(Int, Int)` or `(Bytes32, List<Int>)`.
 - A union of any of these, such as `Shape::Circle | Shape::Rect`, or an alias for one.
@@ -249,7 +249,7 @@ fn fee(speed: Int) -> Int {
 }
 ```
 
-Since every arm is evaluated, the arms don't narrow the value, although the match still has to be exhaustive. If an arm can raise, it raises even when it isn't the one that matches, which the `inline_match_may_raise` [lint](/docs/lints.md) warns about.
+Since every arm is evaluated, the arms don't narrow the value, although the match still has to be exhaustive. If an arm can raise, it raises even when it isn't the one that matches. The `inline_match_may_raise` [lint](/docs/lints.md) warns about explicit checks such as `raise` and `assert`, but not about other operations that can fail, such as a division.
 
 ## Lints
 
@@ -262,7 +262,7 @@ These [lints](/docs/lints.md) report arms that probably don't do what was intend
 
 ## Limitations
 
-The same types that can't be used in a [type guard](/docs/type-system/guards.md#limitations) can't be used as a pattern. In particular, an arm can't check for a generic type, and a `match` can't tell a function value apart from anything else, since functions are represented differently in debug and release builds. This includes a `nil` arm on `(fn() -> Int) | nil`, since checking for `nil` would have to look at the function:
+The same types that can't be used in a [type guard](/docs/type-system/guards.md#limitations) can't be used as a pattern. In particular, an arm can't check for a generic type, and a `match` can't tell a function value apart from anything else, since how a function is represented can differ between debug and release builds. This includes a `nil` arm on `(fn() -> Int) | nil`, since checking for `nil` would have to look at the function:
 
 ```rue error
 fn call(callback: (fn() -> Int) | nil) -> Int {
