@@ -139,7 +139,7 @@ fn main(_curried_value: Bytes32, amount: Int) -> Int {
 
 ## List of Lints
 
-Most lints have the same default level for every program. The exceptions are `needless_keccak256_verify` and `manual_sha256tree`, which are allowed by default, but warn by default when the project targets hard fork 2 (with `hard_fork_2 = true` in [`Rue.toml`](/docs/projects.md#compiler), or `--hard-fork-2`).
+Most lints have the same default level for every program. The exceptions are `needless_keccak256_verify` and `manual_sha256tree` (**Unreleased**), which are allowed by default, but warn by default when the project targets hard fork 2 (with `hard_fork_2 = true` in [`Rue.toml`](/docs/projects.md#compiler), or `--hard-fork-2`).
 
 Before hard fork 2, `keccak256_verify` is the only way to check a Keccak-256 hash, since `keccak256` is an error. After it, the same check can be written as `assert keccak256(value) == hash`, and `needless_keccak256_verify` suggests that as a fix.
 

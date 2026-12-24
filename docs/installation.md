@@ -54,7 +54,7 @@ cargo install --git https://github.com/xch-dev/rue rue-lsp
 ```
 
 :::warning
-Compile the puzzles you deploy with a released version. A CLI that's installed this way reports the same version as the last release, but it can compile the same code to a different program, with a different puzzle hash.
+Compile the puzzles you deploy with a released version. A CLI that's installed this way has the same version number as the last release, so the `version` in `Rue.toml` doesn't tell them apart, but it can compile the same code to a different program, with a different puzzle hash.
 :::
 
 ## Editor Support

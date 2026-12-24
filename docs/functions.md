@@ -294,13 +294,13 @@ test fn same_hash() {
 }
 ```
 
-The program is always compiled for release, even in a debug build or in `rue test`, so a test sees the same hash as the puzzle you deploy. This also means that an assertion that fails inside of it doesn't report its message or location.
+The program is always compiled for release, even in a debug build or in `rue test`, so a test sees the same hash as the puzzle you deploy (except in the cases below). This also means that an assertion that fails inside of it doesn't report its message or location.
 
 There are a few cases where the value isn't that program:
 
 - Lambdas are built when the program runs, since they can capture values.
 - If two functions use each other as values, neither program can contain the other, so both are built when the program runs instead. Their hashes aren't the same as the output of `rue build`.
-- A function that uses itself as a value at runtime, such as `tree_hash(main)` inside of `main`, gets a value that's built when it runs, which has a different hash. In a const expression, it's an error, since the function would depend on its own hash.
+- A function that uses itself as a value at runtime, such as `tree_hash(main)` inside of `main`, gets a value that's built when it runs if the function is the entrypoint. This has a different hash, which also differs between debug and release builds. If it's called by another function instead, such as a test, it gets the hash of the built program, so a test doesn't show the difference. In a const expression, it's an error, since the function would depend on its own hash.
 
 ## Function Types
 

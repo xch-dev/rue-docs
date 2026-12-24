@@ -103,7 +103,7 @@ operand_limits = false
 
 Without it, a program can pass its tests and still fail on mainnet today. The optimizer can also make a release build fail where the debug build succeeds (or the other way around), for example by folding constants into longer operands. So only turn it off if your operands can't get close to the limits. Typical puzzles are far from them, since amounts are at most 8 bytes and hashes are 32. See [Operand Limits](/docs/builtins.md#operand-limits) for how this affects the builtins.
 
-Constants are evaluated without `LIMITS` either way, since they're never run on chain.
+[Const expressions](/docs/constants.md#const-expressions) (`const { ... }`) are evaluated without `LIMITS` either way, since they're never run on chain. The value of an ordinary `const` item can still be computed on chain, so the limits apply to it.
 
 :::info[Unreleased]
 In Rue 0.13.1, `operand_limits` is off by default, and there's no `--no-operand-limits` flag. Set `operand_limits = true` in `Rue.toml` (or pass `--operand-limits`) to turn it on. Setting it explicitly also keeps the project's target the same once the default changes.
@@ -119,7 +119,7 @@ entrypoint = "puzzles"
 hard_fork_2 = true
 ```
 
-It allows the `modpow`, `keccak256` and [`sha256tree`](/docs/builtins.md#sha256tree) builtins, which are errors without it, compiles `secp256k1_verify` and `secp256r1_verify` to their shorter opcodes, and runs and optimizes programs with the new cost model, in `rue test` and `rue debug` as well. Since the fork removes `LIMITS`, it also turns `operand_limits` off, unless you turn that on explicitly, which is an error. The `--hard-fork-2` flag turns it off even if `Rue.toml` turns it on.
+It allows the `modpow`, `keccak256` and [`sha256tree`](/docs/builtins.md#sha256tree) (**Unreleased**) builtins, which are errors without it, compiles `secp256k1_verify` and `secp256r1_verify` to their shorter opcodes, and runs and optimizes programs with the new cost model, in `rue test` and `rue debug` as well. Since the fork removes `LIMITS`, it also turns `operand_limits` off, unless you turn that on explicitly, which is an error. The `--hard-fork-2` flag turns it off even if `Rue.toml` turns it on.
 
 This changes the compiled program, and so its puzzle hash, for programs that use the secp operators or `keccak256_verify`, and since the optimizer folds constants and compares costs for the target, it can change the output of other programs too. A program compiled with it can fail on mainnet until hard fork 2 activates. Before then, use [`keccak256_verify`](/docs/builtins.md#keccak256_verify) to check a Keccak-256 hash.
 

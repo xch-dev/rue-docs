@@ -8,7 +8,7 @@ There are a number of built-in types, functions, and constants. These are intrin
 
 Most builtin functions compile directly to a CLVM operator. They can only be called directly, rather than being used as a value.
 
-A few builtins depend on which version of mainnet you target. `modpow`, `keccak256` and `sha256tree` are only available after hard fork 2, so they're an error unless the `hard_fork_2` [compiler option](/docs/projects.md#hard-fork-2) is on (`hard_fork_2 = true` in `Rue.toml`, or `--hard-fork-2`). Until hard fork 2, mainnet also limits the length of the operands of some arithmetic builtins, which the `operand_limits` option targets (see [Operand Limits](#operand-limits)).
+A few builtins depend on which version of mainnet you target. `modpow`, `keccak256` and `sha256tree` (**Unreleased**) are only available after hard fork 2, so they're an error unless the `hard_fork_2` [compiler option](/docs/projects.md#hard-fork-2) is on (`hard_fork_2 = true` in `Rue.toml`, or `--hard-fork-2`). Until hard fork 2, mainnet also limits the length of the operands of some arithmetic builtins, which the `operand_limits` option targets (see [Operand Limits](#operand-limits)).
 
 ## Types
 
