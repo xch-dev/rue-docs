@@ -17,6 +17,8 @@ When you compile in debug mode, with `rue build --debug`:
 
 Tests are always compiled in debug mode.
 
+A named function that's [used as a value](/docs/functions.md#functions-as-values) is always compiled for release, even in a debug build, so its `debug` statements and error messages are left out.
+
 :::warning
 Debug builds should only be used for development. They are larger and more expensive to run, have a different puzzle hash than the normal build, and `debug` statements use an operator that isn't part of standard CLVM. Always deploy puzzles compiled without `--debug`.
 :::

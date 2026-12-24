@@ -107,6 +107,8 @@ test fn list_functions() {
 }
 ```
 
+The [standard library](/docs/standard-library.md#sorting) can also sort lists and check that they're in order (**Unreleased**).
+
 ### List Types
 
 If you know the exact length of a list, you can write its type with the list syntax as well. For example, `[Int, Bytes]` is the same as `(Int, (Bytes, nil))`.

@@ -61,6 +61,11 @@ Prism.languages.rue = {
     pattern: /\b(?:import|from|mod|super|project)\b/,
     alias: "keyword",
   },
+  // `tree` is only a keyword before `struct` or `enum`, and can be used as a name elsewhere
+  "tree-modifier": {
+    pattern: /\btree\b(?=\s+(?:struct|enum)\b)/,
+    alias: "keyword",
+  },
   modifier: { pattern: /\b(?:inline|export|extern|test)\b/, alias: "keyword" },
   boolean: /\b(?:false|true)\b/,
   null: {

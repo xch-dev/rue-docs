@@ -157,7 +157,7 @@ Some types can't be checked at runtime. Using them on the right side of a type g
 
 Rue supports [higher-order functions](https://en.wikipedia.org/wiki/Higher-order_function), which means functions can be passed around freely as values. As such, it's possible to express [functions as types](/docs/functions.md#function-types).
 
-However, there's no way to know at runtime whether or not a value fits the definition of a given function type. Any value _could_ match the type, but not every value _does_ match the type. On top of that, the same function is represented differently in debug and release builds, so a check that looked at a function value could behave differently between them.
+However, there's no way to know at runtime whether or not a value fits the definition of a given function type. Any value _could_ match the type, but not every value _does_ match the type. On top of that, a lambda is represented differently in debug and release builds, so a check that looked at a function value could behave differently between them.
 
 Due to this, a type guard (or `match` arm) that would have to look at a function value is an error. This includes checking for `nil` in a union such as `(fn() -> Int) | nil`. A check that never has to look at the function is still allowed, such as `value is nil` when `value` is `(fn() -> Int, nil) | nil`, since telling a pair apart from `nil` doesn't depend on what's inside the pair.
 

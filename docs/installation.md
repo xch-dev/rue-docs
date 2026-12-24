@@ -35,14 +35,37 @@ It's also useful to install [clvm_tools_rs](https://github.com/Chia-Network/clvm
 cargo install clvm_tools_rs
 ```
 
+## Unreleased Features
+
+The latest release of Rue is 0.13.1, which is what the command above installs. These docs also cover what's been merged into the [Rue repository](https://github.com/xch-dev/rue) since then. Anything that isn't in a release yet is marked as **Unreleased**, and doesn't work (or works differently) in 0.13.1:
+
+- [Tree structs](/docs/type-system/structs.md#tree-structs) and [tree enums](/docs/type-system/enums.md#tree-enums).
+- The [sorting functions](/docs/standard-library.md#sorting) and [sortedness checks](/docs/standard-library.md#checking-the-order) in the standard library.
+- The [`sha256tree`](/docs/builtins.md#sha256tree) builtin, and the `manual_sha256tree` lint that suggests it.
+- [Operand limits](/docs/projects.md#operand-limits) being on by default, and the `--no-operand-limits` flag.
+- [Doc comments](/docs/comments.md#doc-comments) being shown in the editor, and the `missing_docs` lint.
+- [Imports being added](#editor-support) when you complete a name in the editor.
+
+To try them, you can install the CLI and the language server from the repository instead:
+
+```bash
+cargo install --git https://github.com/xch-dev/rue rue-cli
+cargo install --git https://github.com/xch-dev/rue rue-lsp
+```
+
+:::warning
+Compile the puzzles you deploy with a released version. A CLI that's installed this way reports the same version as the last release, but it can compile the same code to a different program, with a different puzzle hash.
+:::
+
 ## Editor Support
 
 Rue has a language server, which provides:
 
 - Diagnostics as you type, and quick fixes for many lints.
-- Hover information, go to definition, and find references.
+- Hover information, go to definition, and find references. Hovering also shows an item's [documentation](/docs/comments.md#doc-comments) (**Unreleased**).
 - Renaming functions, constants, bindings, structs, enums, fields, modules and other symbols across the project, including the files of file modules.
 - Completions, and signature help that shows the parameters of a call or the fields of a struct initializer as you type them, with any inferred generic arguments.
+- Completions for names that aren't in scope yet, which show the path they come from, and add the [import](/docs/modules.md#imports) when you pick one (**Unreleased**).
 - Inlay hints for the inferred types of bindings and lambda parameters, inferred generic arguments, and the names of the parameters that arguments are passed to.
 - Document outlines and workspace symbol search.
 - [Formatting](/docs/formatting.md).

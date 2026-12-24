@@ -25,8 +25,8 @@ The info string after ```rue changes what's checked:
 The docs describe the latest Rue release, whose version is in `.rue-version`, along with what's been
 merged since, up to the commit in `.rue-unreleased`. So the examples are checked twice:
 
-- With the release, every block must pass except the `unreleased` ones, which must fail to compile.
-  If one compiles, it doesn't need to be marked (or the feature has been released since).
+- With the release, every block must pass except the `unreleased` ones, which must fail to compile
+  (or name an unknown lint). If one compiles, it doesn't need to be marked (or the feature has been released since).
 - With `--unreleased`, and a CLI built from the commit in `.rue-unreleased`, every block must pass.
 
 Usage:
@@ -129,7 +129,9 @@ def check(rue, unreleased, modes, code, tmp):
     warnings = diagnostics(output, "Warning")
 
     if "unreleased" in modes and not unreleased:
-        return [] if errors else ["Marked `unreleased`, but it compiles with the released version"]
+        # A lint that's too new is a warning rather than an error
+        unsupported = errors or "Warning[unknown_lint]" in output
+        return [] if unsupported else ["Marked `unreleased`, but it compiles with the released version"]
 
     if "error" in modes:
         return [] if errors else ["Expected the block to fail to compile, but it compiled"]

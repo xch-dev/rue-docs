@@ -199,6 +199,45 @@ struct Node {
 }
 ```
 
+## Tree Structs
+
+:::info[Unreleased]
+Tree structs aren't in Rue 0.13.1. See [Unreleased Features](/docs/installation.md#unreleased-features).
+:::
+
+The fields of a struct are a list by default, so each field takes a longer path to reach than the one before it. If you write `tree` before `struct`, the fields are put in a balanced binary tree instead, which makes the later fields of a large struct cheaper to access:
+
+```rue unreleased
+tree struct Point {
+    x: Int,
+    y: Int,
+    z: Int,
+}
+
+test fn layout() {
+    let point = Point { x: 1, y: 2, z: 3 };
+    assert point.z == 3;
+    assert tree_hash(point) == tree_hash((1, (2, 3)));
+}
+```
+
+The tree keeps the fields in the order they're declared, with the first half of them (rounded down) on the left:
+
+| Fields | Layout                  |
+| ------ | ----------------------- |
+| 0      | `nil`                   |
+| 1      | `a`                     |
+| 2      | `(a, b)`                |
+| 3      | `(a, (b, c))`           |
+| 4      | `((a, b), (c, d))`      |
+| 5      | `((a, b), (c, (d, e)))` |
+
+Everything else works the same as it does for other structs, including default values, struct updates, destructuring, generics and type guards. The exception is that a field can't be spread, since there's no list for it to be the rest of.
+
+The layout is part of the value, so only use a tree struct if every program that reads or creates the value expects it. For example, the conditions that a puzzle outputs have to be lists. A tree struct is also a different type from a struct with the same fields, so one can't be used in place of the other.
+
+`tree` is only a keyword before `struct` or `enum`, so you can still use it as a name elsewhere.
+
 ## Generic Structs
 
 A struct can have [generic](/docs/type-system/generics.md) type parameters:

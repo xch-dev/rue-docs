@@ -262,7 +262,7 @@ These [lints](/docs/lints.md) report arms that probably don't do what was intend
 
 ## Limitations
 
-The same types that can't be used in a [type guard](/docs/type-system/guards.md#limitations) can't be used as a pattern. In particular, an arm can't check for a generic type, and a `match` can't tell a function value apart from anything else, since functions are represented differently in debug and release builds. This includes a `nil` arm on `(fn() -> Int) | nil`, since checking for `nil` would have to look at the function:
+The same types that can't be used in a [type guard](/docs/type-system/guards.md#limitations) can't be used as a pattern. In particular, an arm can't check for a generic type, and a `match` can't tell a function value apart from anything else, since how a function is represented can differ between debug and release builds. This includes a `nil` arm on `(fn() -> Int) | nil`, since checking for `nil` would have to look at the function:
 
 ```rue error
 fn call(callback: (fn() -> Int) | nil) -> Int {
